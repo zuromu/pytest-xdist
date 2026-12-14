@@ -1596,6 +1596,24 @@ class TestGroupScope:
             == test_b_workers_and_test_count.items()
         )
 
+    def test_group_name_with_special_characters(
+        self, pytester: pytest.Pytester
+    ) -> None:
+        test_file = """
+            import pytest
+            @pytest.mark.xdist_group(name="a]b")
+            @pytest.mark.parametrize('i', range(6))
+            def test(i):
+                pass
+        """
+        pytester.makepyfile(test_a=test_file, test_b=test_file)
+        result = pytester.runpytest("-n2", "--dist=loadgroup", "-v")
+        a = get_workers_and_test_count_by_prefix("test_a.py::test", result.outlines)
+        b = get_workers_and_test_count_by_prefix("test_b.py::test", result.outlines)
+
+        assert len(a) == 1 and sum(a.values()) == 6
+        assert a.keys() == b.keys()
+
     def test_module_single_start(self, pytester: pytest.Pytester) -> None:
         test_file1 = """
             import pytest
