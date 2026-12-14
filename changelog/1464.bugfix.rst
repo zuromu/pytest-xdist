@@ -1,0 +1,1 @@
+Fix ``--looponfail`` running ``pytest_collection_modifyitems`` and ``pytest_collection_finish`` twice for every iteration.

@@ -285,6 +285,38 @@ class TestLooponFailing:
         assert "test_one" not in remotecontrol.failures[0]
         assert "test_two" in remotecontrol.failures[0]
 
+    def test_collection_hooks_called_once(self, pytester: pytest.Pytester) -> None:
+        """--looponfail must not run the collection hooks twice per iteration."""
+        calls = pytester.path / "calls.txt"
+        pytester.makeconftest(
+            f"""
+            import pathlib
+
+            CALLS = pathlib.Path({str(calls)!r})
+
+            def pytest_collection_modifyitems(items):
+                with CALLS.open("a") as f:
+                    f.write("modifyitems\\n")
+
+            def pytest_collection_finish(session):
+                with CALLS.open("a") as f:
+                    f.write("finish\\n")
+            """
+        )
+        modcol = pytester.getmodulecol(
+            textwrap.dedent(
+                """
+                def test_one():
+                    assert 0
+                """
+            )
+        )
+        # Collection above already ran the hooks in this process.
+        calls.unlink(missing_ok=True)
+        remotecontrol = RemoteControl(modcol.config)
+        remotecontrol.loop_once()
+        assert calls.read_text().splitlines() == ["modifyitems", "finish"]
+
     @pytest.mark.xfail(reason="broken by pytest 3.1+", strict=True)
     def test_looponfail_removed_test(self, pytester: pytest.Pytester) -> None:
         modcol = pytester.getmodulecol(
