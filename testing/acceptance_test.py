@@ -1436,6 +1436,22 @@ class TestLoadScope:
         assert a.items() != b.items()
         assert c1 == c2
 
+    def test_keep_duplicates(self, pytester: pytest.Pytester) -> None:
+        """Duplicate node IDs are not collapsed into one work unit (#1471)."""
+        f = pytester.makepyfile(
+            """
+            def test_a():
+                pass
+
+            def test_b():
+                pass
+        """
+        )
+        result = pytester.runpytest(
+            f, f, "-n2", "--dist=loadscope", "--keep-duplicates"
+        )
+        result.assert_outcomes(passed=4)
+
 
 class TestFileScope:
     def test_by_module(self, pytester: pytest.Pytester) -> None:
@@ -1675,6 +1691,22 @@ class TestGroupScope:
         a_1 = next(t[2] for t in res if "test_a.py::test_1" in t[2])
         b_1 = next(t[2] for t in res if "test_b.py::test_1" in t[2])
         assert a_1[0] == b_1[0]
+
+    def test_keep_duplicates(self, pytester: pytest.Pytester) -> None:
+        """Duplicate node IDs are not collapsed into one work unit (#1471)."""
+        f = pytester.makepyfile(
+            """
+            def test_a():
+                pass
+
+            def test_b():
+                pass
+        """
+        )
+        result = pytester.runpytest(
+            f, f, "-n2", "--dist=loadgroup", "--keep-duplicates"
+        )
+        result.assert_outcomes(passed=4)
 
     def test_late_deselection(self, pytester: pytest.Pytester) -> None:
         """Group names match the items left after a late deselection (#1399)."""

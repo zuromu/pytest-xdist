@@ -1,0 +1,1 @@
+Fix ``--dist=loadscope``, ``--dist=loadfile`` and ``--dist=loadgroup`` dropping duplicate test items collected with ``--keep-duplicates``.
