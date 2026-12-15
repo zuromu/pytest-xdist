@@ -125,6 +125,31 @@ class TestEachScheduling:
         assert sched.tests_finished
         assert not sched.nodes
 
+    def test_schedule_replacement_after_crash_on_last_item(
+        self, pytester: pytest.Pytester
+    ) -> None:
+        config = pytester.parseconfig("--tx=2*popen")
+        sched = EachScheduling(config)
+        node1, node2 = MockNode(), MockNode()
+        sched.add_node(node1)
+        sched.add_node(node2)
+        collection = ["a.py::test_1"]
+        sched.add_node_collection(node1, collection)
+        sched.add_node_collection(node2, collection)
+        sched.schedule()
+        sched.mark_test_complete(node1, 0)
+        # node2 crashes while running its last pending item.
+        assert sched.remove_node(node2) == collection[0]
+        # The crashed worker is replaced and collects the same tests.
+        node3 = MockNode()
+        sched.add_node(node3)
+        sched.add_node_collection(node3, collection)
+        sched.schedule()
+        # There is nothing left to run for the replacement.
+        assert node3.sent == []
+        assert node3.shutting_down
+        assert sched.tests_finished
+
 
 class TestLoadScheduling:
     def test_schedule_load_simple(self, pytester: pytest.Pytester) -> None:

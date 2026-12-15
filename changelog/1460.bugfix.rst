@@ -1,0 +1,1 @@
+Fixed ``--dist each`` ending with an internal error when a worker crashed while running its last pending test.

@@ -137,16 +137,24 @@ class EachScheduling:
     def schedule(self) -> None:
         """Schedule the test items on the nodes.
 
-        If the node's pending list is empty it is a new node which
-        needs to run all the tests.  If the pending list is already
-        populated (by ``.add_node_collection()``) then it replaces a
-        dead node and we only need to run those tests.
+        If the node's pending list is empty it is either a new node which
+        needs to run all the tests, or a node which replaced a dead one
+        which crashed on its last pending item (nothing left to run).  If
+        the pending list is already populated (by
+        ``.add_node_collection()``) then it replaces a dead node and we
+        only need to run those tests.
         """
         assert self.collection_is_completed
         for node, pending in self.node2pending.items():
             if node in self._started:
                 continue
             if not pending:
+                if node not in self.node2collection:
+                    # A node which replaced a dead one which crashed on its
+                    # last pending item: there is nothing left to run.
+                    node.shutdown()
+                    self._started.append(node)
+                    continue
                 pending[:] = range(len(self.node2collection[node]))
                 node.send_runtest_all()
                 node.shutdown()
